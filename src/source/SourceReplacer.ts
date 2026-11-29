@@ -2,6 +2,7 @@ import { SourceRenderer } from "./SourceRenderer.js"
 import { HtmlRR0Context } from "../RR0Context.js"
 import { SourceFactory } from "./SourceFactory.js"
 import { ReferenceGenerator } from "../ReferenceGenerator.js"
+import { ReferencePopover } from "../ReferencePopover.js"
 
 /**
  * Replaces a source tag with the actual source web UI.
@@ -15,22 +16,10 @@ export class SourceReplacer {
   }
 
   async replacement(context: HtmlRR0Context, original: HTMLElement): Promise<HTMLElement> {
-    const outputDoc = context.file.document
-    const replacement = outputDoc.createElement("span")
-    replacement.className = "source-id"
-    replacement.ariaLabel = "Source"
-    replacement.ariaHidden = "true"
     const sourceId = this.counter.next(context)
-    replacement.textContent = sourceId
-    const sourceContentsEl = outputDoc.createElement("span")
-    sourceContentsEl.className = "source-contents"
-    await this.content(context, original, sourceContentsEl)
-    const anchor = outputDoc.createElement("span")
-    anchor.id = sourceId
-    anchor.ariaHidden = "true"
-    anchor.className = "anchor"
-    replacement.append(anchor, sourceContentsEl)
-    return replacement
+    const {element, contents} = ReferencePopover.create(context.file.document, "source", "Source", sourceId, sourceId)
+    await this.content(context, original, contents)
+    return element
   }
 
   protected async content(context: HtmlRR0Context, original: HTMLElement, container: HTMLElement) {

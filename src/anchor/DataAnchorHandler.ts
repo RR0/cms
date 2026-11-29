@@ -1,6 +1,7 @@
 import { AnchorHandler } from "./AnchorHandler.js"
 import { HtmlRR0Context } from "RR0Context.js"
 import { AllDataService, RR0Data } from "@rr0/data"
+import { ReferencePopover } from "../ReferencePopover.js"
 
 export class DataAnchorHandler implements AnchorHandler {
 
@@ -34,18 +35,9 @@ export class DataAnchorHandler implements AnchorHandler {
     this.number++
     const noteStr = this.number.toString()
     const noteId = `deprecated-${noteStr}`
-    const outputDoc = context.file.document
-    const replacement = outputDoc.createElement("span")
-    replacement.className = "note-id"
-    replacement.ariaLabel = "Note"
-    replacement.textContent = "d" + noteStr
-    const contents = outputDoc.createElement("span")
-    contents.className = "note-contents"
+    const {element: replacement, contents} = ReferencePopover.create(context.file.document, "note", "Note",
+      "d" + noteStr, noteId)
     contents.innerHTML = note
-    const anchor = outputDoc.createElement("span")
-    anchor.id = noteId
-    anchor.className = "anchor"
-    replacement.append(anchor, contents)
     linkEl.parentNode.insertBefore(replacement, linkEl.nextSibling)
   }
 
