@@ -69,6 +69,10 @@ export class RR0Messages_fr implements RR0Messages {
   people = peopleMessages_fr
   place = placeMessages_fr
   country = countryMessageList_fr
+  source = {
+    from: "d'après",
+    separator: "\u202F; "
+  }
   nav = {
     start: "Début",
     contents: "Sommaire",

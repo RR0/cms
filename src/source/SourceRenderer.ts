@@ -74,5 +74,24 @@ export class SourceRenderer {
       container.append(sep, pubItem)
       sep = ", "
     }
+    this.renderPreviousSources(context, source, container, pubItems.length > 0)
+  }
+
+  /**
+   * Render the sources a source relies upon (a news item reporting a TV show, for instance), as "…, d'après …".
+   */
+  protected renderPreviousSources(context: HtmlRR0Context, source: Source, container: HTMLElement,
+                                  hasContents: boolean): void {
+    const previousSources = (source.sources || []) as Source[]
+    if (previousSources.length > 0) {
+      const messages = context.messages.source
+      container.append(hasContents ? ", " : "", messages.from, " ")
+      let sep = ""
+      for (const previousSource of previousSources) {
+        container.append(sep)
+        this.renderContent(context, previousSource, container)
+        sep = messages.separator
+      }
+    }
   }
 }

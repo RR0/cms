@@ -73,6 +73,16 @@ export interface RR0Messages {
   people: PeopleMessages,
   place: PlaceMessages;
   country: CountryMessagesList
+  source: {
+    /**
+     * Introduces the source(s) a source relies upon ("d'après", "from").
+     */
+    from: string
+    /**
+     * Separates several sources a source relies upon.
+     */
+    separator: string
+  }
   nav: {
     start: string
     contents: string
