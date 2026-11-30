@@ -14,6 +14,20 @@ export class CaseService extends AbstractDataService<RR0Case, RR0CaseJson> {
     super(dataService, factory, files)
   }
 
+  /**
+   * When a case is said to be: its first observation's (dicté 2026-12-01 : « il faudrait que rr0.org affiche la date de la première
+   * observation »), the dates being its events'; its own time for a case without a dated observation. The year of an interval is the one it
+   * starts at.
+   */
+  static timeOf(aCase: RR0Case) {
+    const observed = (aCase.events ?? [])
+      .filter(event => event.eventType === "sighting" && event.time)
+      .map(event => EventTime.start(event.time))
+      .filter(time => time !== undefined)
+      .sort((a, b) => a!.isBefore(b!) ? -1 : 1)
+    return observed[0] ?? EventTime.start(aCase.time)
+  }
+
   getLink(context: HtmlRR0Context, aCase: RR0Case): HTMLElement {
     const details: string[] = []
     const classList = ["data-resolved"]
@@ -23,7 +37,7 @@ export class CaseService extends AbstractDataService<RR0Case, RR0CaseJson> {
       const classificationLabels = context.messages.case.classification.hynek[hynek]
       details.push(classificationLabels.short)
     }
-    const time = EventTime.start(aCase.time)  // The year of an interval is the one it starts at
+    const time = CaseService.timeOf(aCase)
     const caseContext = context.clone()
     if (time) {
       caseContext.time = new TimeContext(time.year?.value, time.month?.value, time.day?.value, time.hour?.value,
