@@ -34,12 +34,12 @@ export class OutlineReplaceCommand implements ReplaceCommand<HtmlSsgContext> {
     const sectionsHeadings = from.querySelectorAll("section h" + level)
     const articlesHeadings = from.querySelectorAll("article h" + level)
     const headings = Array.from(sectionsHeadings).concat(Array.from(articlesHeadings))
+    const outputDoc = context.file.document
     for (const titleElem of headings) {
-      const text = titleElem.textContent
+      const outlineElem = this.outlineHeading(outputDoc, titleElem)
+      const text = outlineElem.textContent.trim()
       if (text) {
         const localAnchor = StringUtil.textToCamel(text)
-        const outlineElem = titleElem.cloneNode(true)
-        const outputDoc = context.file.document
         const anchor = LocalAnchor.create(outputDoc, localAnchor)
         titleElem.prepend(anchor)
         const a = outputDoc.createElement("a")
@@ -56,5 +56,31 @@ export class OutlineReplaceCommand implements ReplaceCommand<HtmlSsgContext> {
       }
     }
     return added
+  }
+
+  /**
+   * Elements of a heading that never belong in the outline: note and source calls (with their popover contents),
+   * anchors, pictures (portraits of resolved people) and buttons.
+   */
+  static readonly excludedSelector = ".note, .note-id, .source, .source-id, .anchor, img, button, sup"
+
+  /**
+   * Builds the outline entry for a heading: the same heading level holding the heading's text only, without links,
+   * notes, sources or ids, so that the outline entry is a single link to the section.
+   */
+  protected outlineHeading(outputDoc: Document, titleElem: Element): Element {
+    const clone = titleElem.cloneNode(true) as Element
+    for (const excluded of Array.from(clone.querySelectorAll(OutlineReplaceCommand.excludedSelector))) {
+      excluded.remove()
+    }
+    for (const link of Array.from(clone.querySelectorAll("a"))) {
+      link.replaceWith(...Array.from(link.childNodes))
+    }
+    for (const withId of Array.from(clone.querySelectorAll("[id]"))) {
+      withId.removeAttribute("id")
+    }
+    const outlineElem = outputDoc.createElement(titleElem.tagName.toLowerCase())
+    outlineElem.textContent = clone.textContent.replace(/\s+/g, " ").trim()
+    return outlineElem
   }
 }
