@@ -1,3 +1,4 @@
+import path from "path"
 import { describe, expect, test } from "vitest"
 import { RR0Data, RR0Event } from "@rr0/data"
 import { HtmlRR0Context } from "./RR0Context.js"
@@ -48,6 +49,17 @@ describe("DataContentVisitor", () => {
     await visitor.renderImage(context, portraitEvent)
 
     expect(context.file.document.querySelectorAll(".contents img[src=\"portrait.jpg\"]").length).toBe(1)
+  })
+
+  test("does not insert an absolute image the page already shows relatively", async () => {
+    const context = cmsTestUtil.newHtmlContext("people/v/VertongenJeanLuc/index.html",
+      "<div class=\"contents\"><figure><img src=\"bush_alien_crop_1.jpg\"></figure><p>Le dossier</p></div>")
+    const visitor = new TestDataContentVisitor()
+
+    await visitor.renderImage(context, {...portraitEvent,
+      url: path.join("/", path.dirname(context.file.name), "bush_alien_crop_1.jpg")} as RR0Event)
+
+    expect(context.file.document.querySelectorAll(".contents img").length).toBe(1)
   })
 
   const sightingEvent = { type: "event", eventType: "sighting", url: "sighting.json" } as RR0Event

@@ -118,10 +118,13 @@ export class DataContentVisitor implements ContentVisitor {
     if (contents) {
       const eventCaption = event.name
       const eventSrc = event.url
-      const absoluteEventSrc = path.join("/", path.dirname(context.file.name), eventSrc)
+      // Compare site-absolute paths: the page may refer to the same picture relatively, the data absolutely, or the reverse.
+      const pageDir = path.join("/", path.dirname(context.file.name))
+      const absolute = (src: string | null | undefined) => !src || src.startsWith("/") || /^[a-z]+:/i.test(src) ? src : path.join(pageDir, src)
+      const absoluteEventSrc = absolute(eventSrc)
       const imageAlreadyRendered = Array.from(contents.querySelectorAll("img")).some(imgEl => {
         const imageSrc = imgEl.getAttribute("src")
-        return imageSrc === eventSrc || imageSrc === absoluteEventSrc
+        return imageSrc === eventSrc || absolute(imageSrc) === absoluteEventSrc
       })
       if (!imageAlreadyRendered) {
         const imgEl = doc.createElement("img")
