@@ -191,4 +191,63 @@ describe("SearchIndexStep", () => {
       fs.rmSync(root, {recursive: true, force: true})
     }
   })
+
+  /**
+   * @param pages The HTML of the pages to index, by URL.
+   */
+  async function indexOf(pages: Record<string, string>): Promise<SearchIndex> {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "rr0-search-index-"))
+    try {
+      const outDir = path.join(root, "out")
+      const searchDir = path.join(root, "search")
+      fs.mkdirSync(outDir)
+      fs.mkdirSync(searchDir)
+      for (const [url, html] of Object.entries(pages)) {
+        fs.writeFileSync(path.join(outDir, url), html)
+        fs.writeFileSync(path.join(root, url), "")
+      }
+      const visitor = {
+        index: {pages: [], words: {}},
+        pageInfoFrom(title: string, url: string) {
+          return {title, url, time: ""}
+        }
+      } as unknown as SearchVisitor
+      const fileName = path.join(searchDir, "index.json")
+      await new SearchIndexStep(fileName, visitor, outDir).execute(new SsgContextImpl("fr"))
+      return JSON.parse(fs.readFileSync(fileName, "utf8"))
+    } finally {
+      fs.rmSync(root, {recursive: true, force: true})
+    }
+  }
+
+  test("indexes the terms a page defines at an anchor", async () => {
+    const index = await indexOf({
+      "metrics.html": `<title>Metrics</title>
+        <dfn id="CPM"><b><abbr title="Coût Pour Mille">CPM</abbr></b></dfn>
+        <dfn class="term" id='reach'>Portée (<i lang="en">reach</i>)</dfn>
+        <dfn title="Cost &amp; more" id="CM">CM</dfn>
+        <dfn>No anchor</dfn> <dfn data-id="no">Not an anchor</dfn>`
+    })
+    expect(index.pages).toEqual([
+      {title: "CM (Cost & more)", url: "metrics.html#CM", time: ""},
+      {title: "CPM (Coût Pour Mille)", url: "metrics.html#CPM", time: ""},
+      {title: "Metrics", url: "metrics.html", time: ""},
+      {title: "Portée (reach)", url: "metrics.html#reach", time: ""}
+    ])
+  })
+
+  test("prefers the page dedicated to a term to its definition in another one", async () => {
+    const index = await indexOf({
+      "metrics.html": "<title>Metrics</title><dfn id=\"impression\">Impression</dfn>",
+      "impression.html": "<title>Impression</title>"
+    })
+    expect(index.pages.map(page => page.url)).toEqual(["impression.html", "metrics.html"])
+  })
+
+  test("rejects a term defined twice", async () => {
+    await expect(indexOf({
+      "first.html": "<title>First</title><dfn id=\"a\">Term</dfn>",
+      "second.html": "<title>Second</title><dfn id=\"b\">Term</dfn>"
+    })).rejects.toThrow("Definition \"Term\"")
+  })
 })

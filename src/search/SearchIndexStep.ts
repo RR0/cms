@@ -8,6 +8,9 @@ import { HtmlRR0Context } from "../RR0Context.js"
 
 /**
  * Saves the index file collected by the SearchCommand.
+ *
+ * Besides the pages, terms that a page defines through a `<dfn id="...">` are indexed with the URL of their anchor, so
+ * that a term can be found without having a page of its own.
  */
 export class SearchIndexStep implements SsgStep {
 
@@ -37,6 +40,7 @@ export class SearchIndexStep implements SsgStep {
     if (this.contentRoot) {
       const pagesByUrl = new Map<string, PageInfo>()
       const pagesByResultTitle = new Map<string, PageInfo>()
+      const definitions: PageInfo[] = []
       const duplicateTitles: string[] = []
       const outputFiles = (await glob(path.join(this.contentRoot, "**/*.html"))).sort()
       const sourceRoot = path.dirname(path.dirname(this.fileName))
@@ -65,7 +69,22 @@ export class SearchIndexStep implements SsgStep {
           }
           pagesByUrl.set(pageInfo.url, pageInfo)
           pagesByResultTitle.set(resultTitle, pageInfo)
+          definitions.push(...this.definitions(html, pageInfo.url))
         }
+      }
+      const definitionsByTitle = new Map<string, PageInfo>()
+      for (const definition of definitions) {
+        const {title, url} = definition
+        if (pagesByResultTitle.has(title)) {
+          continue  // A page dedicated to the term is a better result than its definition elsewhere.
+        }
+        const alreadyDefined = definitionsByTitle.get(title)
+        if (alreadyDefined) {
+          duplicateTitles.push(`Definition "${title}" with URL ${url} is already indexed with URL ${alreadyDefined.url}`)
+          continue
+        }
+        definitionsByTitle.set(title, definition)
+        pagesByUrl.set(url, definition)
       }
       if (duplicateTitles.length > 0) {
         throw new Error(`${duplicateTitles.length} indistinguishable search results:\n${duplicateTitles.join("\n")}`)
@@ -79,7 +98,7 @@ export class SearchIndexStep implements SsgStep {
       const contentRoot = path.dirname(path.dirname(this.fileName))
       const pagesByUrl = new Map(
         existingIndex.pages
-          .filter(page => fs.existsSync(path.resolve(contentRoot, page.url)))
+          .filter(page => fs.existsSync(path.resolve(contentRoot, page.url.split("#")[0])))
           .map(page => [page.url, page])
       )
       for (const newPage of newPages) {
@@ -95,11 +114,37 @@ export class SearchIndexStep implements SsgStep {
       context.warn("Could not find", this.fileName, "Will create it")
       existingIndex = newIndex
     }
-    const indexSize = existingIndex.pages.length
+    const indexSize = existingIndex.pages.filter(page => !page.url.includes("#")).length
     context.setVar("indexSize", indexSize)
     context.log("Saving search index of", indexSize, "pages at", this.fileName)
     const indexJson = JSON.stringify(existingIndex)
     return writeFile(this.fileName, indexJson, "utf-8")
+  }
+
+  /**
+   * @param html The contents of a page.
+   * @param pageUrl The URL of that page.
+   * @return The terms the page defines at an anchor, labelled with their expansion if they are abbreviations.
+   */
+  protected definitions(html: string, pageUrl: string): PageInfo[] {
+    const definitions: PageInfo[] = []
+    for (const [, attributes, contents] of html.matchAll(/<dfn\b([^>]*)>([\s\S]*?)<\/dfn>/gi)) {
+      const id = this.attribute(attributes, "id")
+      const term = this.decodeTitle(contents)
+      if (id && term) {
+        const abbreviation = /<abbr\b([^>]*)>/i.exec(contents)
+        const expansion = this.attribute(attributes, "title")
+          || (abbreviation ? this.attribute(abbreviation[1], "title") : "")
+        const title = expansion && expansion !== term ? `${term} (${expansion})` : term
+        definitions.push({title, url: `${pageUrl}#${id}`, time: ""})
+      }
+    }
+    return definitions
+  }
+
+  protected attribute(attributes: string, name: string): string {
+    const match = new RegExp(`(?:^|\\s)${name}\\s*=\\s*(["'])([\\s\\S]*?)\\1`, "i").exec(attributes)
+    return match ? this.decodeTitle(match[2]) : ""
   }
 
   protected decodeTitle(title: string): string {
