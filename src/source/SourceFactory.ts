@@ -100,7 +100,8 @@ export class SourceFactory {
       title = href
     }
     publisher = resOut.headers?.get("host") ?? new URL(href).host  // No response when the fetch failed
-    const time = lastModif ? EdtfDate.fromDate(new Date(lastModif)) : context.time.date
+    // No date is better than the one of the citing page, which says nothing about the source.
+    const time = lastModif ? EdtfDate.fromDate(new Date(lastModif)) : undefined
     const publication: Publication = {publisher, time}
     return {
       title,
