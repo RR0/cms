@@ -27,7 +27,7 @@ export class SourceIndexStep implements SsgStep {
    */
   static toJson(index: object): string {
     return JSON.stringify(index, (key, value) =>
-      key === "time" && value?.year ? SourceIndexStep.dateToString(value) : value)
+      key === "time" && value?.year ? SourceIndexStep.dateToString(value) : value, 2) + "\n"
   }
 
   protected static dateToString(date: DateFields): string {

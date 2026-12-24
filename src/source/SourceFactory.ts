@@ -11,6 +11,15 @@ import { AllDataService, Publication, RR0SourceType, Source } from "@rr0/data"
  * Create Source objects.
  */
 export class SourceFactory {
+  /**
+   * Titles of the pages that sites show to robots, instead of the requested one.
+   */
+  protected static readonly robotTitle = /^(client challenge|just a moment|attention required|access denied|pardon our interruption|robot check|are you a robot|security check|403 forbidden|429 too many requests)/i
+
+  /**
+   * External sources whose page could not be read, so that their title is only their URL.
+   */
+  protected readonly unread = new WeakSet<Source<RR0SourceType>>()
 
   constructor(protected dataService: AllDataService, protected http: HttpSource, protected baseUrl: string,
               protected options: Intl.DateTimeFormatOptions, protected time: TimeService) {
@@ -90,26 +99,39 @@ export class SourceFactory {
     let title: string
     let lastModif: string
     let publisher: string
+    let read = true
     try {
       const doc = await this.http.get(new URL(href), {}, resOut)
+      const pageTitle = doc.querySelector("title")?.textContent.replace(/\s+/g, " ").trim()
+      if (!pageTitle) {
+        throw new Error("No title")
+      }
+      if (SourceFactory.robotTitle.test(pageTitle)) {
+        throw new Error(`Robots are answered "${pageTitle}"`)
+      }
       href = resOut.url || href
-      title = doc.querySelector("title").textContent
+      title = pageTitle
       lastModif = resOut.headers.get("last-modified")
     } catch (e) {
       context.error("Could not fetch source from " + href, e.message)
       title = href
+      read = false
     }
     publisher = resOut.headers?.get("host") ?? new URL(href).host  // No response when the fetch failed
     // No date is better than the one of the citing page, which says nothing about the source.
     const time = lastModif ? EdtfDate.fromDate(new Date(lastModif)) : undefined
     const publication: Publication = {publisher, time}
-    return {
+    const source: Source<RR0SourceType> = {
       title,
       url: href,
       events: [],
       previousSourceRefs: [],
       publication
     }
+    if (!read) {
+      this.unread.add(source)
+    }
+    return source
   }
 
   async fromPage(href: string, hash = ""): Promise<Source<RR0SourceType>> {

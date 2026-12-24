@@ -10,12 +10,13 @@ describe("SourceIndexStep", () => {
   const url = "https://example.com/page.html"
   const renderer = new SourceRenderer(cmsTestUtil.time.timeTextBuilder)
 
-  function newRegistry(headers: Record<string, string>): SourceRegistry {
+  function newRegistry(headers: Record<string, string>, title = "Some page", onGet = () => {}): SourceRegistry {
     const http = {
       get: async (_url: URL, _init: object, resOut: { url?: string, headers?: Headers }) => {
+        onGet()
         resOut.url = url
         resOut.headers = new Headers(headers)
-        return {querySelector: () => ({textContent: "Some page"})}
+        return {querySelector: () => ({textContent: title})}
       }
     } as unknown as HttpSource
     return new SourceRegistry(undefined, http, "https://rr0.org", {}, undefined)
@@ -39,5 +40,23 @@ describe("SourceIndexStep", () => {
     const source = await registry.createExternal(context, url)
     expect(source.publication.time).toBeUndefined()
     expect(renderer.render(context, source).textContent).toBe("Some page, example.com")
+  })
+
+  test("a page shown to robots is neither a title nor saved, and is asked once a build", async () => {
+    const context = cmsTestUtil.time.newHtmlContext("1/9/7/0/03/index.html")
+    let gets = 0
+    const registry = newRegistry({}, "Client Challenge", () => gets++)
+    const source = await registry.createExternal(context, url)
+    expect(source.title).toBe(url)
+    expect(await registry.createExternal(context, url)).toBe(source)
+    expect(gets).toBe(1)
+    expect(registry.registry).toEqual({})
+  })
+
+  test("the index is written readable, titles on a single line", async () => {
+    const context = cmsTestUtil.time.newHtmlContext("1/9/7/0/03/index.html")
+    const registry = newRegistry({}, "\n   Some\n  page ")
+    await registry.createExternal(context, url)
+    expect(SourceIndexStep.toJson(registry.registry)).toContain(`{\n  "${url}": {\n    "title": "Some page",\n`)
   })
 })
