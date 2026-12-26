@@ -1,5 +1,7 @@
 export type RR0TimeMessages = {
   duration: {
+    years: (y: number) => string
+    months: (m: number) => string
     days: (d: number) => string
     hours: (h: number) => string
     minutes: (mn: number) => string

@@ -8,7 +8,10 @@ HTML support here is about replacing `<time>` tags:
 
 - **dates** like `<time>1972-08-12</time>` with links toward an existing page about this time.
 - date **intervals** (open or not) like `<time>1972/1974</time>` with a couple of links as above.
-- **durations** like `<time>P2H3M</time>` with resolved duration texts.
+- **durations** like `<time>P2H3M</time>` with resolved duration texts. `M` is for minutes and `MM` for months (`P6MM`).
+  A `data-unit` attribute (`Y`, `MM`, `D`, `H`, `M` or `S`) counts the duration in that unit only:
+  `<time data-unit="H">P90M</time>` is "1.5 hours". Years and months don't convert to the other units, as their length varies:
+  the duration is then rendered as usual, with a warning.
 
 The [`TimeReplacer`](html/TimeReplacer.ts) is a [**@ssg-api**](https://www.npmjs.com/package/ssg-api) replacer to for `<time>` tags that calls
 the [TimeElementFactory](#TimeElementFactory) to create proper replacements depending on the detected contexts:

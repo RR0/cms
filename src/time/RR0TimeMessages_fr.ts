@@ -3,10 +3,12 @@ import { RR0TimeMessages } from "./RR0TimeMessages.js"
 
 export class RR0TimeMessages_fr implements RR0TimeMessages {
   duration = {
-    days: (d: number): string => MessageUtils.plural(d, "jour"),
-    hours: (d: number): string => MessageUtils.plural(d, "heure"),
-    minutes: (mn: number): string => MessageUtils.plural(mn, "minute"),
-    seconds: (s: number): string => MessageUtils.plural(s, "seconde"),
+    years: (n: number): string => MessageUtils.quantity(n, "an", "fr"),
+    months: (n: number): string => MessageUtils.quantity(n, "mois", "fr", "mois"),
+    days: (n: number): string => MessageUtils.quantity(n, "jour", "fr"),
+    hours: (n: number): string => MessageUtils.quantity(n, "heure", "fr"),
+    minutes: (n: number): string => MessageUtils.quantity(n, "minute", "fr"),
+    seconds: (n: number): string => MessageUtils.quantity(n, "seconde", "fr"),
     lastSeparator: " et ",
     approximate: (txt: string): string => `environ ${txt}`
   }

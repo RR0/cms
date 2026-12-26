@@ -424,10 +424,50 @@ describe("TimeReplacer", async () => {
       expect(await render(context, "1998-08-10")).toBe("lundi 10")
     })
 
+    test.each([
+      ["P90M", "H", "fr", "1,5 heure"],
+      ["P90M", "H", "en", "1.5 hours"],
+      ["P2H", "M", "fr", "120 minutes"],
+      ["P2D", "H", "fr", "48 heures"],
+      ["P36H", "D", "fr", "1,5 jour"],
+      ["P100M", "H", "fr", "1,67 heure"],
+      ["P2Y", "MM", "fr", "24 mois"],
+      ["P18MM", "Y", "fr", "1,5 an"],
+      ["~P90M", "H", "fr", "environ 1,5 heure"],
+      ["P60M/90M", "H", "fr", "1 heure à 1,5 heure"],
+      ["P6MM", "D", "fr", "6 mois"],  // Not convertible: rendered as usual
+      ["P1D", "MM", "fr", "1 jour"],
+      ["P90M", "X", "fr", "1 heure et 30 minutes"]
+    ])("renders duration %s in unit %s (%s) as %s", async (edtf, unit, locale, expected) => {
+      const context = cmsTestUtil.time.newHtmlContext("1/9/9/0/08/index.html", "", locale)
+      const timeEl = context.file.document.createElement("time")
+      timeEl.dataset.unit = unit
+      timeEl.textContent = edtf
+      expect((await replacer.replacement(context, timeEl)).textContent).toBe(expected)
+    })
+
     test("range of durations", async () => {
       const context = cmsTestUtil.time.newHtmlContext("1/9/9/0/08/index.html", "")
       expect(await render(context, "P10M/12M")).toBe("10 minutes à 12 minutes")
       expect(await render(context, "P15S/20s")).toBe("15 secondes à 20 secondes")
+      expect(await render(context, "P6MM/8MM")).toBe("6 mois à 8 mois")
+    })
+
+    test.each([
+      ["P6MM", "6 mois"],
+      ["P1MM", "1 mois"],
+      ["P1Y", "1 an"],
+      ["P11Y", "11 ans"],
+      ["P1Y2MM3D", "1 an, 2 mois et 3 jours"],
+      ["~P6MM", "environ 6 mois"],
+      ["P6M", "6 minutes"],
+      ["P90M", "1 heure et 30 minutes"],
+      ["P45D", "45 jours"],
+      ["P12000H", "12000 heures"],
+      ["P225H15M3S", "9 jours, 9 heures, 15 minutes et 3 secondes"]
+    ])("renders duration %s as %s", async (edtf, expected) => {
+      const context = cmsTestUtil.time.newHtmlContext("1/9/9/0/08/index.html", "")
+      expect(await render(context, edtf)).toBe(expected)
     })
 
     /**

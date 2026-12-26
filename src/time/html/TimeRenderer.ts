@@ -24,6 +24,10 @@ export interface TimeRenderOptions {
    * The text has a preposition right before the time ("le"): an approximation cannot be told before it ("le vers jeudi 12").
    */
   preposition?: boolean
+  /**
+   * The single unit to render a duration in, as EDTF designates it ("H": "P90M" is "1.5 hours").
+   */
+  unit?: string
 }
 
 export class TimeRenderer {

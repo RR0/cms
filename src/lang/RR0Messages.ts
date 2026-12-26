@@ -11,6 +11,15 @@ export class MessageUtils {
     return n ? `${n} ${MessageUtils.pluralWord(n, word)}` : ""
   }
 
+  /**
+   * @param n A quantity, possibly decimal.
+   * @param locale The language whose number format and plural rule apply: "1,5 heure" in French, but "1.5 hours" in English.
+   */
+  static quantity(n: number, word: string, locale: string, plural = word + "s"): string {
+    const value = new Intl.NumberFormat(locale, {maximumFractionDigits: 2, useGrouping: false}).format(n)
+    return `${value} ${new Intl.PluralRules(locale).select(n) === "one" ? word : plural}`
+  }
+
   static pluralWord(n: number, word: string): string {
     return n ? `${word}${n > 1 ? "s" : ""}` : ""
   }
