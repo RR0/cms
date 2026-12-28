@@ -413,9 +413,9 @@ describe("TimeReplacer", async () => {
 
     test("interval end relative to its start", async () => {
       const context = cmsTestUtil.time.newHtmlContext("1/9/9/0/08/index.html", "")
-      expect(await render(context, "1517-05-22 21:00/22:00")).toBe("mardi 22 mai 1517 à 21 h à 22 h")
-      expect(await render(context, "02 20:00/03 05:00")).toBe("mercredi 2 à 20 h à jeudi 3 à 05 h")
-      expect(await render(context, "27 23:00/03:00")).toBe("dimanche 27 à 23 h à lundi 28 à 03 h")
+      expect(await render(context, "1517-05-22 21:00/22:00")).toBe("vendredi 22 mai 1517 à 21 h à 22 h")
+      expect(await render(context, "02 20:00/03 05:00")).toBe("samedi 2 à 20 h à dimanche 3 à 05 h")
+      expect(await render(context, "27 23:00/03:00")).toBe("mercredi 27 à 23 h à jeudi 28 à 03 h")
     })
 
     test("date without hour after an hour of the previous day", async () => {

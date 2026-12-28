@@ -88,6 +88,30 @@ export class TimeTextBuilder {
     en: {21: "spring", 22: "summer", 23: "autumn", 24: "winter"}
   }
 
+  /**
+   * The first day of the Gregorian calendar (the day after Thursday, October 4, 1582 of the Julian one).
+   */
+  static readonly gregorianStart = new Date(1582, 9, 15)
+
+  /**
+   * Dates before the Gregorian calendar are written in the Julian one, whereas a Date reads any year, month and day as
+   * Gregorian ones, and so tells another day of the week: February 4, 634 was a Friday, not a Tuesday.
+   *
+   * @param date A date whose year, month and day are the written ones.
+   * @return A date that has the day of the week of the written one.
+   */
+  static weekdayDate(date: Date): Date {
+    if (date >= TimeTextBuilder.gregorianStart) {
+      return date
+    }
+    // The calendars drift apart on each February 29 of a century year that only the Julian one has
+    const year = date.getMonth() < 2 ? date.getFullYear() - 1 : date.getFullYear()
+    const drift = Math.floor(year / 100) - Math.floor(year / 400) - 2
+    const weekdayDate = new Date(date)
+    weekdayDate.setDate(date.getDate() + drift)
+    return weekdayDate
+  }
+
   static isSeason(month: number | undefined): boolean {
     return month >= 21 && month <= 24
   }
@@ -198,11 +222,11 @@ export class TimeTextBuilder {
     const messages = context.messages.context.time
     let text: string
     if (hasDate && hasTime) {
-      const dateText = date.toLocaleString(locale, dateOptions)
+      const dateText = this.dateText(locale, date, dateOptions)
       const timeText = date.toLocaleTimeString(locale, timeOptions)
       text = messages.dateTime(dateText, timeText, timeApproximate && !dateApproximate)
     } else {
-      text = date.toLocaleString(locale, printOptions)
+      text = this.dateText(locale, date, printOptions)
     }
     const leadingApproximate = hasDate ? dateApproximate : timeApproximate
     if (leadingApproximate && approximation.leading !== false) {
@@ -210,5 +234,18 @@ export class TimeTextBuilder {
       text = prefix + text
     }
     return text
+  }
+
+  /**
+   * Renders a date in a locale, with the day of the week it had in the calendar of its time.
+   */
+  protected dateText(locale: string, date: Date, options: Intl.DateTimeFormatOptions): string {
+    const weekdayDate = TimeTextBuilder.weekdayDate(date)
+    if (!options.weekday || weekdayDate === date) {
+      return date.toLocaleString(locale, options)
+    }
+    const weekday = weekdayDate.toLocaleString(locale, {weekday: options.weekday})
+    return new Intl.DateTimeFormat(locale, options).formatToParts(date)
+      .map(part => part.type === "weekday" ? weekday : part.value).join("")
   }
 }

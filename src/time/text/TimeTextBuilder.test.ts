@@ -76,4 +76,21 @@ describe("timeTextBuilder", () => {
       expect(timeTextBuilder.build(context)).toBe("Tuesday, September 23, 2003")
     }
   })
+
+  test("prints the day of the week of the Julian calendar before the Gregorian one", () => {
+    const text = (locale: string, year: number, month: number, day: number) => {
+      const context = new RR0ContextImpl(locale as any, new TimeContext(), config)
+      context.time.setYear(year)
+      context.time.setMonth(month)
+      context.time.setDayOfMonth(day)
+      return timeTextBuilder.build(context)
+    }
+    expect(text("fr", 634, 2, 4)).toBe("vendredi 4 février 634")  // As told by Thomas the Presbyter
+    expect(text("en", 634, 2, 4)).toBe("Friday, February 4, 634")
+    expect(text("fr", 1066, 10, 14)).toBe("samedi 14 octobre 1066")  // Battle of Hastings
+    expect(text("fr", 1453, 5, 29)).toBe("mardi 29 mai 1453")  // Fall of Constantinople
+    expect(text("fr", 1492, 10, 12)).toBe("vendredi 12 octobre 1492")  // Columbus' landing
+    expect(text("fr", 1582, 10, 4)).toBe("jeudi 4 octobre 1582")  // Last Julian day
+    expect(text("fr", 1582, 10, 15)).toBe("vendredi 15 octobre 1582")  // First Gregorian one
+  })
 })
