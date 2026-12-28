@@ -76,4 +76,25 @@ describe("LanguageReplaceCommand", () => {
         cmsTestUtil.time.filePath(
           "0/6/4/0/ChronicaMinor/index_fr.html"))}">Version française</a></span></body></html>`)
   })
+
+  test("add english translation to a French original", async () => {
+    const context = cmsTestUtil.time.newHtmlContext("1/9/7/6/06/Alexis/index.html", `<span id="alternate"/>`)
+    context.file.lang.lang = "fr"  // As the build reads a file without variant: with the default locale
+    await new LanguageReplaceCommand().execute(context)
+    expect(context.file.document.documentElement.lang).toBe("fr")
+    const link = context.file.document.querySelector("#alternate a")
+    expect(link.getAttribute("href")).toBe(
+      "/" + cmsTestUtil.filePath(cmsTestUtil.time.filePath("1/9/7/6/06/Alexis/index_en.html")))
+    expect(link.textContent).toBe("English version")
+  })
+
+  test("link an english translation to its French original", async () => {
+    const context = cmsTestUtil.time.newHtmlContext("1/9/7/6/06/Alexis/index_en.html", `<span id="alternate"/>`)
+    context.file.lang.lang = "fr"  // Whatever locale the build reads it with
+    await new LanguageReplaceCommand().execute(context)
+    const link = context.file.document.querySelector("#alternate a")
+    expect(link.getAttribute("href")).toBe(
+      "/" + cmsTestUtil.filePath(cmsTestUtil.time.filePath("1/9/7/6/06/Alexis/index.html")))
+    expect(link.textContent).toBe("Version française")
+  })
 })

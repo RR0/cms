@@ -22,7 +22,7 @@ export class LanguageReplaceCommand extends DomReplaceCommand<HTMLElement, HtmlR
           const fileName = inputFile.name
           const langInfo = inputFile.lang
           const variants = langInfo.variants
-          let fileLang = langInfo.lang
+          const fileLang = langInfo.lang
           let pageLang: string
           const hasEnglishVariant = variants.includes("en")
           if (hasEnglishVariant) {
@@ -32,7 +32,6 @@ export class LanguageReplaceCommand extends DomReplaceCommand<HTMLElement, HtmlR
               pageLang = fileLang
             } else {
               pageLang = "en"
-              fileLang = fileName.includes("_" + pageLang) ? pageLang : ""
             }
           } else {
             // A file without variant is French, unless it declares otherwise or reads as English (an English document
@@ -41,7 +40,7 @@ export class LanguageReplaceCommand extends DomReplaceCommand<HTMLElement, HtmlR
             const declared = doc.querySelector<HTMLMetaElement>("meta[http-equiv='content-language' i]")
             // A file named for its language (index_fr.html next to index.html) is in that language, whatever it quotes.
             // Only the name counts: a file read without variant is given the default locale as its lang.
-            const namedLang = fileLang && path.basename(fileName).includes("_" + fileLang + ".") ? fileLang : undefined
+            const namedLang = /_(en|fr)\.[^.]+$/.exec(path.basename(fileName))?.[1]
             pageLang = namedLang || declared?.content.trim().substring(0, 2).toLowerCase()
               || (doc.body && languageDetector.detect(doc.body) === "en" ? "en" : "fr")
           }
@@ -51,9 +50,10 @@ export class LanguageReplaceCommand extends DomReplaceCommand<HTMLElement, HtmlR
           for (let i = 0; i < langVariants.length; i++) {
             const langVariant = langVariants[i]
             const altLink = doc.createElement("a")
-            const toReplace = (fileLang ? "_" + fileLang : "") + "."
-            let replacement = `${variants[i] == "" ? "" : "_" + langVariant}.`
-            altLink.href = "/" + fileName.replace(toReplace, replacement)
+            // Only the name tells the language suffix to replace: a file read without variant is given the default locale as
+            // its lang, so a French index.html next to an index_en.html has no "_fr" in its name.
+            const suffix = variants[i] == "" ? "" : "_" + langVariant
+            altLink.href = "/" + fileName.replace(/(?:_(?:en|fr))?(\.[^./]+)$/, `${suffix}$1`)
             const altText = langVariant === "en" ? "English version" : "Version française"
             altLink.textContent = Buffer.from(altText, "utf-8").toString()
             original.appendChild(altLink)
