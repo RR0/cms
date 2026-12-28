@@ -48,10 +48,20 @@ export class AnchorReplacer {
           await handler.handle(context, a, pathToSearch)
         }
       }
-      if (pathname.indexOf(".") < 0 && !pathname.endsWith("/") && !url.hash) {
-        a.href += "/"
+      const [path, suffix] = this.splitPath(a.href)
+      if (path && pathname.indexOf(".") < 0 && !pathname.endsWith("/")) {
+        a.href = path + "/" + suffix
         context.debug("Added trailing slash in", a.outerHTML)
       }
     }
+  }
+
+  /**
+   * @param href
+   * @return The path of a link, and what follows it (query and/or hash). The path is empty for a link to the same page.
+   */
+  protected splitPath(href: string): [path: string, suffix: string] {
+    const suffixPos = href.search(/[?#]/)
+    return suffixPos < 0 ? [href, ""] : [href.substring(0, suffixPos), href.substring(suffixPos)]
   }
 }

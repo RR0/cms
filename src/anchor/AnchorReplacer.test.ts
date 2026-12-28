@@ -63,7 +63,21 @@ describe("AnchorReplacer", () => {
     a.href = "enquete/dossier/11Septembre/WTC/crashes#passeport"
     a.textContent = "Passeports"
     const replaced = (await replacer.replacement(context, a)) as HTMLAnchorElement
-    expect(replaced.href).toBe("enquete/dossier/11Septembre/WTC/crashes#passeport")
+    expect(replaced.href).toBe("enquete/dossier/11Septembre/WTC/crashes/#passeport")
     expect(replaced.target).toBe("")
+  })
+
+  test.each([
+    ["/science/crypto/ufo/enquete/meprise/nuage#Effondrements", "/science/crypto/ufo/enquete/meprise/nuage/#Effondrements"],
+    ["/place?q=a#b", "/place/?q=a#b"],
+    ["/place/#LosAlamos", "/place/#LosAlamos"],
+    ["glossair.html#VTOL", "glossair.html#VTOL"],
+    ["#Formes", "#Formes"]
+  ])("trailing slash of %s", async (href, expected) => {
+    const context = cmsTestUtil.newHtmlContext("science/crypto/ufo/enquete/dossier", "")
+    const a = document.createElement("a")
+    a.href = href
+    const replaced = await new AnchorReplacer("https://rr0.org/", []).replacement(context, a)
+    expect(replaced.getAttribute("href")).toBe(expected)
   })
 })

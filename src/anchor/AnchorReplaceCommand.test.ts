@@ -23,6 +23,6 @@ describe("AnchorReplaceCommand", () => {
       `<time>2004</time> <a href="${roswellUrl}">Roswell</a>`)
     await command.execute(context)
     expect(context.file.contents).toBe(
-      `<html><head></head><body><time>2004</time> <a href="/src/science/crypto/ufo/enquete/dossier/Roswell/">Roswell</a></body></html>`)
+      `<html><head><meta name="generator" content="ssg-api"></head><body><time>2004</time> <a href="/src/science/crypto/ufo/enquete/dossier/Roswell/">Roswell</a></body></html>`)
   })
 })
