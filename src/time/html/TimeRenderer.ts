@@ -40,12 +40,16 @@ export class TimeRenderer {
 
   render(context: HtmlRR0Context, previousContext?: RR0Context,
          options: TimeRenderOptions = {url: true, contentOnly: false}): HTMLElement {
-    const {result, replacement} = this.renderContent(context, previousContext, options)
+    // The words written before the time tell its approximation, so its text must not tell it again ("vers vers 570")
+    const contentOptions = options.contentOnly ? options : {...options, preposition: true}
+    const {result, replacement} = this.renderContent(context, previousContext, contentOptions)
     if (!options.contentOnly) {
       const timeMessages = context.messages.context.time
       const time = context.time
       const message = time.getDayOfMonth() ? timeMessages.on : timeMessages.in
-      result.append(message(time.approximate))
+      const components = TimeTextBuilder.approximateComponents(time.date)
+      const approximateDate = ["year", "month", "day"].some(name => components.has(name))
+      result.append(message(approximateDate))
     }
     result.append(replacement)
     return result
