@@ -53,7 +53,7 @@
     "ssg-api": "^1.18.3"
   },
   "devDependencies": {
-    "@types/jsdom": "^21.1.7",
+    "@types/jsdom": "^28.0.3",
     "@types/node": "^22.15.30",
     "tsx": "4.19.4",
     "typescript": "^5.8.3",
@@ -70,5 +70,13 @@
   ],
   "publishConfig": {
     "access": "public"
+  },
+  "overrides": {
+    "@googlemaps/google-maps-services-js": {
+      "query-string": "^10.0.1"
+    },
+    "ssg-api": {
+      "jsdom": "$jsdom"
+    }
   }
 }
