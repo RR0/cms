@@ -133,6 +133,7 @@ context.file.document.body.innerHTML
 
 ## Recent changes
 
+- **0.3.106**: uses `@rr0/place` 0.6, which no longer stores what Google Maps returns.
 - **0.3.104**: an approximation already told by the text ("around", "vers") is not told twice.
 - **0.3.103**: the day of the week of dates before October 15, 1582 is the one of the Julian calendar.
 - **0.3.102**: links between a French `index.html` and its `index_en.html` translation.
